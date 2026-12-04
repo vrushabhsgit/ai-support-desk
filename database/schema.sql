@@ -1,7 +1,7 @@
 -- schema.sql - AI Support Desk database schema (SQLite)
 --
--- Create the database by hand:   sqlite3 vrushabh.db < schema.sql
--- Or reset + seed everything:    python db.py
+-- Create the database by hand:   sqlite3 support.db < schema.sql
+-- Or reset + seed everything:    python -m database.db
 
 DROP TABLE IF EXISTS faqs;
 DROP TABLE IF EXISTS ticket_messages;

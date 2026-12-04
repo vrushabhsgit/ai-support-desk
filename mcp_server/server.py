@@ -1,7 +1,7 @@
 """
 mcp_server/server.py - the AI Support Desk MCP server (port 8001, Streamable HTTP at /mcp).
 
-What this file demonstrates:
+What this file provides:
   1. AUTHENTICATION  - every request must carry a valid JWT (Bearer token).
                        JWTTokenVerifier checks signature, expiry, issuer, audience.
   2. AUTHORIZATION   - the JWT carries SCOPES like "tickets:read" or "certificates:issue".
@@ -102,7 +102,7 @@ class JWTTokenVerifier:
 
         return AccessToken(
             token=token,
-            client_id="telusko-backend",
+            client_id="ai-support-desk-backend",
             scopes=claims["scope"].split(),  # "faq:read tickets:read" -> ["faq:read", "tickets:read"]
             expires_at=claims["exp"],
             subject=claims["sub"],           # user id
@@ -172,7 +172,8 @@ async def check_access(ctx, call_next):
 
 
 mcp = MCPServer(
-    name="Telusko Support",
+    name="AI Support Desk",
+    version="0.1.0",
     instructions=MCP_SERVER_INSTRUCTIONS,
     token_verifier=JWTTokenVerifier(),
     auth=AuthSettings(
@@ -223,7 +224,7 @@ def search_faq(query: str) -> dict:
 # Who:  learner, support, admin
 @mcp.tool()
 def list_courses() -> dict:
-    """List all Telusko courses with price (INR) and access period."""
+    """List all courses with price (INR) and access period."""
     return {"courses": [c.to_dict() for c in Course.all()]}
 
 

@@ -20,7 +20,7 @@ import bcrypt
 from common.permissions import effective_scopes
 from database.db import get_conn, migrate, now_str, parse_ts
 
-migrate()  # bring an older telusko.db up to date (adds the users.scopes column)
+migrate()  # create/upgrade the database (e.g. adds the users.scopes column to older files)
 
 
 # =============================================================================

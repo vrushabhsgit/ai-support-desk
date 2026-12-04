@@ -1,5 +1,5 @@
 """
-Shared configuration for the AI Support Desk demo.
+Shared configuration for the AI Support Desk.
 
 Values come from the .env file (see .env.example).
 """
@@ -13,7 +13,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 # --- Database ---------------------------------------------------------------
-DB_PATH = os.getenv("DB_PATH", str(PROJECT_ROOT / "database" / "telusko.db"))
+# A relative DB_PATH is resolved against the project root, so the servers can
+# be started from any working directory.
+_default_db_path = PROJECT_ROOT / "database" / "support.db"
+_env_db_path = os.getenv("DB_PATH")
+if _env_db_path:
+    _candidate = Path(_env_db_path)
+    DB_PATH = str(_candidate if _candidate.is_absolute() else (PROJECT_ROOT / _candidate).resolve())
+else:
+    DB_PATH = str(_default_db_path)
 
 # --- JWT (shared secret between backend and MCP server) ---------------------
 # The FastAPI backend SIGNS tokens at login, the MCP server VERIFIES them.
@@ -25,13 +33,13 @@ if len(JWT_SECRET) < 32:
         'Generate one with:  python3 -c "import secrets; print(secrets.token_urlsafe(48))"'
     )
 JWT_ALGORITHM = "HS256"
-JWT_ISSUER = "vrushabh-auth"            # who issued the token (our backend)
-JWT_AUDIENCE = "vrushabh-mcp-server"    # who the token is meant for (the MCP server)
+JWT_ISSUER = "ai-support-desk"          # who issued the token (our backend)
+JWT_AUDIENCE = "ai-support-desk-mcp"    # who the token is meant for (the MCP server)
 JWT_EXPIRY_MINUTES = int(os.getenv("JWT_EXPIRY_MINUTES", "60"))
 
 # --- Servers ----------------------------------------------------------------
-BACKEND_PORT = 8000
-MCP_PORT = 8001
+BACKEND_PORT = int(os.getenv("BACKEND_PORT", "8000"))
+MCP_PORT = int(os.getenv("MCP_PORT", "8001"))
 MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", f"http://127.0.0.1:{MCP_PORT}/mcp")
 
 # --- LLM (OpenAI via LangChain) -----------------------------------------------

@@ -9,7 +9,7 @@ A multi-role AI customer support system where learners, support agents, and admi
 The application runs as **three separate processes across two ports**:
 
 1. **SQLite Database (`database/support.db`)**: Zero-dependency relational store initialized from `schema.sql` and `seed.sql`.
-2. **MCP Tool Server (`127.0.0.1:8001/mcp`)**: Exposes 25 domain tools over `streamable-http` transport, protected by JWT verification and scope-filtering middleware.
+2. **MCP Tool Server (`127.0.0.1:8001/mcp`)**: Exposes 26 domain tools over `streamable-http` transport, protected by JWT verification and scope-filtering middleware.
 3. **FastAPI Backend & Web UI (`127.0.0.1:8000`)**: Handles login, issues signed JWTs, runs a bounded LLM tool-calling loop, and serves the single-page web client.
 
 ```text
@@ -48,11 +48,11 @@ Browser (UI)
 │   └── prompts.py         # Dynamic per-user system prompt & server instructions
 ├── database/
 │   ├── schema.sql         # 7 relational tables with foreign keys & CHECK constraints
-│   ├── seed.sql         # Relative-date dataset (enrollments, tickets, FAQs)
+│   ├── seed.sql           # Relative-date dataset (enrollments, tickets, FAQs)
 │   ├── db.py              # SQLite connection manager & database reset utility
 │   └── models.py          # Dataclass ORM layer (all SQL queries isolated here)
 ├── mcp_server/
-│   └── server.py          # MCPServer (mcp >= 2.3), TOOL_SCOPES, middleware, 25 tools
+│   └── server.py          # MCPServer (mcp >= 2.3), TOOL_SCOPES, middleware, 26 tools
 ├── backend/
 │   └── app.py             # FastAPI endpoints, per-request MCP client, 8-round chat loop
 ├── frontend/
@@ -71,7 +71,7 @@ Permissions use `resource:action` scope strings embedded in the user's JWT at lo
 | :--- | :--- | :--- |
 | **`learner`** | `faq:read`, `courses:read`, `courses:purchase`, `me:read`, `tickets:read`, `tickets:create`, `tickets:reply` | View own enrollments, payments, and certificates; purchase courses (simulated); raise and reply to own tickets. |
 | **`support`** | `faq:read`, `courses:read`, `tickets:read`, `tickets:read_all`, `tickets:manage`, `learners:read`, `access:extend`, `enrollments:remove` | Inspect all tickets and internal notes, manage/assign the support queue, search learners, extend access (max 30 days), remove enrollments. |
-| **`admin`** | All `support` scopes + `access:extend_unlimited`, `certificates:issue`, `faq:write`, `stats:read`, `users:manage` | Unlimited access extensions, issue 100%-progress certificates, publish FAQs, view support metrics, manage user roles and scopes. |
+| **`admin`** | All scopes (learner + support + admin) | Unlimited access extensions, issue 100%-progress certificates, publish FAQs, view support metrics, manage user roles and scopes. |
 
 ---
 
@@ -109,6 +109,8 @@ Generate `database/support.db` from the schema and relative-date seed data (re-r
 uv run python -m database.db
 ```
 
+The database is also created and seeded automatically the first time the backend or MCP server imports the models, so this step is optional on a fresh checkout.
+
 ### 4. Start the Servers
 Open two terminals and start the MCP tool server first, followed by the FastAPI backend:
 
@@ -137,11 +139,11 @@ All seeded accounts use the password **`password123`**:
 | `aman@learner.com` | `learner` | DevOps course purchased 4 days ago. |
 | `neha@support.com` | `support` | Support agent working the open ticket queue. |
 | `vikram@support.com` | `support` | Secondary support agent for ticket assignment. |
-| `akshay@admin.com` | `admin` | Full administrative access across all 25 tools. |
+| `akshay@admin.com` | `admin` | Full administrative access across all 26 tools. |
 
 ### Suggested Test Flows
-* **Dynamic Tool Visibility**: Log in as `rahul@learner.com` vs. `akshay@admin.com` and compare the sidebar tool lists (`tools/list` exposes 10 tools to learners vs. 25 to admins).
-* **Autonomous Ticket Triage**: As Rahul, send *"I want the certificate for the Java complete course"*. The assistant verifies 100% completion and automatically creates a categorized support ticket.
+* **Dynamic Tool Visibility**: Log in as `rahul@learner.com` vs. `akshay@admin.com` and compare the sidebar tool lists (`tools/list` exposes 10 tools to learners vs. 26 to admins).
+* **Autonomous Ticket Triage**: As Rahul, send *"I want the certificate for the Java complete course"*. The assistant verifies 100% completion and offers to raise a categorized support ticket; confirm and it files one for you.
 * **Permission Boundary Checks**: As Neha (`support`), try issuing a certificate or extending course access by 60 days to inspect middleware and tool-level `Access denied` responses in the execution trace.
 
 ---
@@ -149,4 +151,4 @@ All seeded accounts use the password **`password123`**:
 ## Roadmap
 * **Dynamic RBAC & Schema Config**: Move `ROLE_SCOPES`, `TOOL_SCOPES`, ticket categories, and priorities out of static dicts and SQL `CHECK` constraints into database tables or external config.
 * **Hybrid RAG Knowledge Base**: Replace SQL-based `search_faq` with a vector + keyword retrieval pipeline over markdown documentation.
-* **Production Hardening**: Add domain guardrails to `SYSTEM_PROMPT`, server-side conversation history persistence, idempotency keys on mutating tools, and PostgreSQL support.
+* **Production Hardening**: Add server-side conversation history persistence, idempotency keys on mutating tools, rate limiting, and PostgreSQL support.
